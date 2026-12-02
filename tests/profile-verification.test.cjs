@@ -12,13 +12,14 @@ function setup(user, profile, authError = null, role = null, profileError = null
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.invalid";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "public-test-key";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "server-test-key";
+  delete process.env.INITIAL_ADMIN_EMAIL;
   const filters = [];
   let tokenSeen = "";
   const database = {
     from(table) {
       return {
         select(fields) {
-          assert.ok(fields === "is_active" || fields === "role");
+          assert.ok(fields === "role,is_active" || fields === "role");
           return this;
         },
         eq(field, value) { filters.push([table, field, value]); return this; },

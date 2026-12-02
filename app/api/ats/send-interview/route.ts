@@ -176,7 +176,7 @@ export async function POST(request: Request) {
     interview.location_or_link ||
       "The recruitment team will share the meeting details separately.",
   );
-  const subject = `Interview invitation: ${job.title} at Riverpro`;
+  const subject = `Interview invitation: ${job.title} at API Distribution`;
   const text = [
     `Dear ${candidate.full_name},`,
     "",
@@ -187,9 +187,9 @@ export async function POST(request: Request) {
     `Location / meeting link: ${interview.location_or_link || "The recruitment team will share the meeting details separately."}`,
     "",
     "Please reply to this email if you need to request a different time.",
-    "Riverpro Recruitment Team",
+    "API Distribution Recruitment Team",
   ].join("\n");
-  const html = `<div style="font-family:Arial,sans-serif;color:#18212f;line-height:1.6"><p>Dear ${candidateName},</p><p>We would like to invite you to interview for <strong>${jobTitle}</strong> (${escapeHtml(job.job_code)}).</p><ul><li><strong>Date and time:</strong> ${escapeHtml(interviewDate)} (Bangkok time)</li><li><strong>Format:</strong> ${escapeHtml(interview.interview_type)}</li><li><strong>Duration:</strong> ${interview.duration_minutes} minutes</li><li><strong>Location / meeting link:</strong> ${meetingDetails}</li></ul><p>Please reply to this email if you need to request a different time.</p><p>Riverpro Recruitment Team</p></div>`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#18212f;line-height:1.6"><p>Dear ${candidateName},</p><p>We would like to invite you to interview for <strong>${jobTitle}</strong> (${escapeHtml(job.job_code)}).</p><ul><li><strong>Date and time:</strong> ${escapeHtml(interviewDate)} (Bangkok time)</li><li><strong>Format:</strong> ${escapeHtml(interview.interview_type)}</li><li><strong>Duration:</strong> ${interview.duration_minutes} minutes</li><li><strong>Location / meeting link:</strong> ${meetingDetails}</li></ul><p>Please reply to this email if you need to request a different time.</p><p>API Distribution Recruitment Team</p></div>`;
 
   const resendResponse = await fetch("https://api.resend.com/emails", {
     method: "POST",

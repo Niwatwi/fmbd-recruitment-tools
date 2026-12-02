@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   BriefcaseBusiness,
   FileSpreadsheet,
   Gauge,
   LayoutDashboard,
+  ShieldCheck,
 } from "lucide-react";
-import { RiverproFooter, RiverproLogo } from "@/components/riverpro-footer";
+import {
+  ApiDistributionFooter,
+  ApiDistributionLogo,
+} from "@/components/api-brand";
 import { ThemeToggle } from "@/components/theme-provider";
+import { supabase } from "@/lib/supabase";
 
 const navigation = [
   {
@@ -36,10 +42,45 @@ const navigation = [
     mobileLabel: "Import",
     icon: FileSpreadsheet,
   },
+  {
+    href: "/admin",
+    label: "User administration",
+    mobileLabel: "Admin",
+    icon: ShieldCheck,
+  },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [profileRole, setProfileRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadRole = async () => {
+      setProfileRole(null);
+      if (pathname === "/login" || pathname.startsWith("/apply/")) return;
+      const { data: authData } = await supabase.auth.getUser();
+      if (!authData.user) return;
+      const { data: profile } = await supabase
+        .from("user_profiles")
+        .select("role,is_active")
+        .eq("id", authData.user.id)
+        .maybeSingle();
+      if (!cancelled)
+        setProfileRole(profile?.is_active === true ? profile.role : null);
+    };
+    void loadRole();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const visibleNavigation = navigation.filter((item) => {
+    if (item.href === "/admin") return profileRole === "admin";
+    if (item.href === "/recruitment" || item.href === "/upload")
+      return profileRole === "admin" || profileRole === "hr";
+    return profileRole !== null;
+  });
 
   if (pathname === "/login") {
     return (
@@ -53,16 +94,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname.startsWith("/apply/")) return <>{children}</>;
 
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-slate-200 md:flex md:h-screen md:overflow-hidden">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#1E293B] bg-[#111726] md:flex print:hidden">
-        <div className="flex items-center border-b border-[#1E293B] px-6 py-5">
+    <div className="min-h-screen bg-[#101010] text-slate-200 md:flex md:h-screen md:overflow-hidden">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#343434] bg-[#171717] md:flex print:hidden">
+        <div className="flex items-center border-b border-[#343434] px-6 py-5">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <RiverproLogo />
+            <ApiDistributionLogo />
           </Link>
         </div>
 
         <nav aria-label="Main navigation" className="space-y-1 p-4">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
 
@@ -84,7 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="mt-auto border-t border-[#1E293B] px-4 py-4">
+        <div className="mt-auto border-t border-[#343434] px-4 py-4">
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-400">Appearance</span>
             <ThemeToggle />
@@ -96,21 +137,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col md:min-h-0">
-        <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#111726] md:hidden print:hidden">
+        <header className="sticky top-0 z-40 border-b border-[#343434] bg-[#171717] md:hidden print:hidden">
           <div className="flex items-center justify-between px-4 py-2">
             <Link
               href="/dashboard"
               className="flex min-w-0 flex-1 items-center gap-2 py-1"
             >
-              <RiverproLogo compact />
+              <ApiDistributionLogo compact />
             </Link>
             <ThemeToggle />
           </div>
           <nav
             aria-label="Main navigation"
-            className="flex border-t border-[#1E293B] px-1"
+            className="flex border-t border-[#343434] px-1"
           >
-            {navigation.map((item) => {
+            {visibleNavigation.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
 
@@ -136,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible print:w-full print:h-auto">
           {children}
         </main>
-        <RiverproFooter />
+        <ApiDistributionFooter />
       </div>
     </div>
   );

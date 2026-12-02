@@ -33,13 +33,39 @@ export async function verifyRecruitmentProfileAction(accessToken: string) {
 
     const { data: profile, error: profileError } = await database
       .from("user_profiles")
-      .select("is_active")
+      .select("role,is_active")
       .eq("email", normalizedEmail)
       .maybeSingle();
 
     if (!profileError && profile) {
-      if (profile.is_active !== true)
+      if (profile.is_active !== true) {
+        const bootstrapEmail =
+          process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+        if (bootstrapEmail === normalizedEmail) {
+          const { data: activeAdmins, error: adminLookupError } = await database
+            .from("user_profiles")
+            .select("id")
+            .eq("role", "admin")
+            .eq("is_active", true)
+            .limit(1);
+
+          if (adminLookupError)
+            throw new Error("ไม่สามารถตรวจสอบผู้ดูแลระบบเริ่มต้นได้");
+
+          if (!activeAdmins?.length) {
+            const { error: bootstrapError } = await database
+              .from("user_profiles")
+              .update({ role: "admin", is_active: true, area_code: null })
+              .eq("id", user.id);
+
+            if (bootstrapError)
+              throw new Error("ไม่สามารถเปิดบัญชีผู้ดูแลระบบเริ่มต้นได้");
+            return { success: true as const };
+          }
+        }
+
         throw new Error("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ");
+      }
       return { success: true as const };
     }
 

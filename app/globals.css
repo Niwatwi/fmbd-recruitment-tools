@@ -1,9 +1,16 @@
 @import "tailwindcss";
 
+@theme {
+  --color-emerald-300: #9bd392;
+  --color-emerald-400: #80ba76;
+  --color-emerald-500: #6ea864;
+  --color-emerald-600: #568b4e;
+}
+
 /* พี่ยอดสามารถใส่ CSS เพิ่มเติมตรงนี้ได้ครับ แต่ส่วนใหญ่ไม่ต้องใส่แล้ว เพราะ Tailwind จัดการให้หมด */
 @layer base {
   body {
-    @apply bg-[#0B0F19] text-slate-200;
+    @apply bg-[#101010] text-slate-200;
   }
 }
 

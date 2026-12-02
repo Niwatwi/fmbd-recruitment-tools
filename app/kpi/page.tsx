@@ -203,6 +203,19 @@ export default function KPIDashboard() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const { data: authData } = await supabase.auth.getUser();
+      let supervisorAreaCode = "";
+      if (authData.user) {
+        const { data: profile } = await supabase
+          .from("user_profiles")
+          .select("role,area_code,is_active")
+          .eq("id", authData.user.id)
+          .maybeSingle();
+        if (profile?.role === "supervisor" && profile.is_active) {
+          supervisorAreaCode = profile.area_code?.trim().toUpperCase() || "";
+        }
+      }
+
       const { data: result, error } = await supabase
         .from("data_app")
         .select("*");
@@ -281,7 +294,16 @@ export default function KPIDashboard() {
           }
         });
 
-        setAreaTargets(Object.values(baseMap));
+        setAreaTargets(
+          Object.values(baseMap).filter(
+            (target: any) =>
+              !supervisorAreaCode || target.name === supervisorAreaCode,
+          ),
+        );
+      } else if (supervisorAreaCode) {
+        setAreaTargets((current) =>
+          current.filter((target) => target.name === supervisorAreaCode),
+        );
       }
     } catch (error: any) {
       console.error("Fetch Error:", error.message);
@@ -316,7 +338,12 @@ export default function KPIDashboard() {
         const rowDate = parseStampDate(row.date_stamp);
         if (!rowDate) return;
 
-        if (row.status_app === "แจ้งลาออก" || row.status_app === "สรรหา") {
+        if (
+          ["แจ้งลาออก", "ลาออก", "เลิกจ้าง", "ให้ออก"].includes(
+            row.status_app,
+          ) ||
+          row.status_app === "สรรหา"
+        ) {
           if (!inPenaltyCycle) {
             inPenaltyCycle = true;
             cycleStartDate = rowDate;
@@ -585,7 +612,12 @@ export default function KPIDashboard() {
         (historyByPerson.get(name) || []).forEach((row) => {
           const date = parseStampDate(row.date_stamp);
           if (!date || date > cutoff) return;
-          if (row.status_app === "แจ้งลาออก" || row.status_app === "สรรหา") {
+          if (
+            ["แจ้งลาออก", "ลาออก", "เลิกจ้าง", "ให้ออก"].includes(
+              row.status_app,
+            ) ||
+            row.status_app === "สรรหา"
+          ) {
             if (!cycleStart) cycleStart = date;
           } else if (row.status_app === "ปกติ" && cycleStart) {
             const days = Math.floor(
@@ -629,7 +661,7 @@ export default function KPIDashboard() {
     return areaTargets
       .map((targetArea) => {
         const areaFullStaff = filteredData.filter(
-          (d) => d.area === targetArea.name,
+          (d) => (d.area_code || d.area) === targetArea.name,
         );
         const activeEmployees = getLatestEmployeeRows(areaFullStaff).filter(
           (d) => d.status_app === "ปกติ",

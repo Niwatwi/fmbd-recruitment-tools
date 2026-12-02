@@ -36,7 +36,7 @@ export default function ManpowerTableDashboard({
 
   // ประกอบชิ้นส่วนอาร์เรย์สรุปยอดเรียงรายสายงานหลัก
   const summaryData = [
-    getBrandStats("MER", "พนักงานขายภาคสนาม (MER - Riverpro)"),
+    getBrandStats("MER", "พนักงานขายภาคสนาม (MER)"),
     getBrandStats("COM", "เจ้าหน้าที่กิจกรรมพิเศษ (COM)"),
     getBrandStats("BA", "ทีมแบรนด์แอมบาสเดอร์ (BA)"),
     getBrandStats("KOE", "ทีมสนับสนุนระบบเทคโนโลยี (KOE)"),
