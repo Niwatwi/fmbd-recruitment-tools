@@ -153,7 +153,7 @@ export async function POST(request: Request) {
   const text = [
     "Dear applicant,",
     "",
-    `You are invited to apply for ${job.title} (${job.job_code}) at API Distribution Co., Ltd.`,
+    `You are invited to apply for ${job.title} (${job.job_code}) at Riverpro Intertrade Co., Ltd.`,
     `Complete your application securely here: ${applicationUrl.toString()}`,
     job.close_date ? `Application closes: ${job.close_date}` : "",
     "",
@@ -161,7 +161,7 @@ export async function POST(request: Request) {
   ]
     .filter(Boolean)
     .join("\n");
-  const html = `<div style="font-family:Arial,sans-serif;color:#18212f;line-height:1.6"><p>Dear applicant,</p><p>You are invited to apply for <strong>${title}</strong> (${escapedJobCode}) at API Distribution Co., Ltd.</p><p><a href="${escapedUrl}" style="display:inline-block;background:#80ba76;color:#111;padding:12px 18px;text-decoration:none;border-radius:6px">Open application form</a></p>${job.close_date ? `<p>Application closes: ${escapeHtml(job.close_date)}</p>` : ""}<p>If you have questions, reply to this email to contact the recruitment team.</p></div>`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#18212f;line-height:1.6"><p>Dear applicant,</p><p>You are invited to apply for <strong>${title}</strong> (${escapedJobCode}) at Riverpro Intertrade Co., Ltd.</p><p><a href="${escapedUrl}" style="display:inline-block;background:#059669;color:#fff;padding:12px 18px;text-decoration:none;border-radius:6px">Open application form</a></p>${job.close_date ? `<p>Application closes: ${escapeHtml(job.close_date)}</p>` : ""}<p>If you have questions, reply to this email to contact the recruitment team.</p></div>`;
   const resendResponse = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -172,7 +172,7 @@ export async function POST(request: Request) {
     body: JSON.stringify({
       from: fromEmail,
       to: [recipient],
-      subject: `Application invitation: ${job.title} at API Distribution`,
+      subject: `Application invitation: ${job.title} at Riverpro`,
       text,
       html,
     }),

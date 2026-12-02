@@ -18,8 +18,7 @@ export default function UploadPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
             นำเข้าข้อมูลจาก Template Excel หรือ Daily Report CSV
-            เพื่ออัปเดตคลังข้อมูลกลาง เพิ่มคอลัมน์ national_id
-            แบบข้อความได้เพื่อทำดัชนีตรวจประวัติพนักงานเดิม
+            เพื่ออัปเดตคลังข้อมูลกลาง
           </p>
         </div>
       </header>

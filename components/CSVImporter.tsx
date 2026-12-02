@@ -64,12 +64,6 @@ export function CSVImporter() {
           const empId = String(
             row["Employee ID"] || row["employee_id"] || "",
           ).trim();
-          const nationalId = String(
-            row["National ID"] ||
-              row["national_id"] ||
-              row["เลขประจำตัวประชาชน"] ||
-              "",
-          ).trim();
           const originalCon = row["Con"] || row["con"];
           const finalCon = originalCon
             ? String(originalCon).replace(/\//g, "-").trim()
@@ -102,7 +96,6 @@ export function CSVImporter() {
             con: finalCon,
             status_report: row["Status"] || row["status_report"] || null,
             remark: row["Remark"] || row["remark"] || null,
-            national_id: nationalId || null,
           };
         })
         .filter((item) => item.employee_id && item.con);
@@ -122,31 +115,15 @@ export function CSVImporter() {
         return;
       }
 
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData.session?.access_token;
-      if (!accessToken) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+      const { error } = await supabase
+        .from("data_app")
+        .upsert(rowsToUpsert, { onConflict: "con" });
 
-      let importedCount = 0;
-      for (let index = 0; index < rowsToUpsert.length; index += 250) {
-        const response = await fetch("/api/admin/employee-import", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            rows: rowsToUpsert.slice(index, index + 250),
-          }),
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok)
-          throw new Error(result.error || "นำเข้าข้อมูลไม่สำเร็จ");
-        importedCount += Number(result.imported) || 0;
-      }
+      if (error) throw error;
 
       setStatus({
         type: "success",
-        message: `นำเข้าข้อมูลสำเร็จ ${importedCount} รายการ${
+        message: `นำเข้าข้อมูลสำเร็จ ${rowsToUpsert.length} รายการ${
           duplicateCount > 0
             ? ` (ข้ามแถวที่มีคีย์ซ้ำ ${duplicateCount} แถว)`
             : ""

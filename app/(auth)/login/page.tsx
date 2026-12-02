@@ -3,10 +3,7 @@
 import React, { useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import { Lock, Mail, Loader2, Eye, EyeOff } from "lucide-react";
-import {
-  ApiDistributionFooter,
-  ApiDistributionLogo,
-} from "@/components/api-brand";
+import { RiverproFooter, RiverproLogo } from "@/components/riverpro-footer";
 import { verifyRecruitmentProfileAction } from "./actions";
 
 export default function LoginPage() {
@@ -82,13 +79,13 @@ export default function LoginPage() {
       <main className="relative z-10 flex flex-1 items-center justify-center py-10">
         <div className="w-full max-w-md">
           <div className="mb-8 flex flex-col items-center gap-4 text-center">
-            <ApiDistributionLogo />
+            <RiverproLogo />
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-white">
                 Recruitment &amp; Workforce
               </h1>
               <p className="mt-2 text-sm text-slate-400">
-                ระบบสรรหาและบริหารกำลังคน API Distribution
+                ระบบสรรหาและบริหารกำลังคน Riverpro
               </p>
             </div>
           </div>
@@ -108,8 +105,8 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="block w-full pl-10 pr-3 py-2.5 bg-[#1A1A1A] border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-colors text-sm"
+                    placeholder="yourname@riverpro.co.th"
+                    className="block w-full pl-10 pr-3 py-2.5 bg-[#1A2234] border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-colors text-sm"
                   />
                 </div>
               </div>
@@ -128,7 +125,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="block w-full pl-10 pr-10 py-2.5 bg-[#1A1A1A] border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-colors text-sm"
+                    className="block w-full pl-10 pr-10 py-2.5 bg-[#1A2234] border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-colors text-sm"
                   />
                   <button
                     type="button"
@@ -153,7 +150,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-[#111] bg-emerald-400 hover:bg-emerald-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <>
@@ -168,7 +165,7 @@ export default function LoginPage() {
           </div>
         </div>
       </main>
-      <ApiDistributionFooter />
+      <RiverproFooter />
     </div>
   );
 }

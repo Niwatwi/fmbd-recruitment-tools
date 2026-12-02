@@ -8,7 +8,7 @@ import {
   LoaderCircle,
   Send,
 } from "lucide-react";
-import { ApiDistributionLogo } from "@/components/api-brand";
+import { RiverproLogo } from "@/components/riverpro-footer";
 import { ThemeToggle } from "@/components/theme-provider";
 import { supabase } from "@/lib/supabase";
 
@@ -88,7 +88,12 @@ const PAGE_ONE_FIELDS: ApplicationField[] = [
     "applicant_company",
     "บริษัทที่สมัคร",
     "checkboxes",
-    ["บริษัท เอพีไอ ดิสทริบิวชั่น จำกัด", "อื่น ๆ"],
+    [
+      "บริษัท กระดาษธนธาร จำกัด",
+      "บริษัท ริเวอร์โปร พัลพ แอนด์ เพเพอร์ จำกัด",
+      "บริษัท ริเวอร์โปร อินเตอร์เทรด จำกัด",
+      "อื่น ๆ",
+    ],
     true,
   ),
   profileField("applicant_company_other", "ระบุบริษัทอื่น"),
@@ -828,8 +833,6 @@ export function PublicApplicationForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRetryingNotification, setIsRetryingNotification] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
-  const [formerEmployeeCheckConsent, setFormerEmployeeCheckConsent] =
-    useState(false);
   const [sensitiveDataConsent, setSensitiveDataConsent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [printableEntries, setPrintableEntries] = useState<PrintableEntry[]>(
@@ -978,7 +981,7 @@ export function PublicApplicationForm({
         page.number === 4
           ? `<div class="declaration"><strong>คำรับรองผู้สมัคร</strong><p>ข้าพเจ้ารับรองว่าข้อความในใบสมัครนี้เป็นความจริง สมบูรณ์ และถูกต้องตามที่ทราบ พร้อมยินยอมให้บริษัทตรวจสอบข้อมูลเพื่อประกอบการพิจารณารับเข้าทำงาน</p><p>ข้าพเจ้ารับทราบว่าระยะเวลาทดลองงานตามแบบฟอร์มบริษัทกำหนดไว้ 120 วัน</p></div><div class="signature">เลขที่ใบสมัคร: ${escapeApplicationHtml(reference?.value || "................................")}</div><div class="signature">ลงชื่อผู้สมัคร ............................................................ วันที่ ........../........../..........</div>`
           : "";
-      return `<article class="application-page"><header><div class="company">บริษัท เอพีไอ ดิสทริบิวชั่น จำกัด <span>เลขทะเบียนนิติบุคคล 0105569154727</span></div><h1>แบบใบสมัครงาน / Employment Application</h1><div class="job">ตำแหน่ง ${escapeApplicationHtml(job?.title || "")} · ${escapeApplicationHtml(job?.job_code || "")} · หน้า ${page.number} / 4</div></header>${pageInstruction}<div class="fields">${fields}</div>${finalPage}<footer>บริษัท เอพีไอ ดิสทริบิวชั่น จำกัด · เลขทะเบียนนิติบุคคล 0105569154727</footer></article>`;
+      return `<article class="application-page"><header><div class="company">บริษัท ริเวอร์โปร อินเตอร์เทรด จำกัด <span>FM-THR-24-002</span></div><h1>แบบใบสมัครงาน / Employment Application</h1><div class="job">ตำแหน่ง ${escapeApplicationHtml(job?.title || "")} · ${escapeApplicationHtml(job?.job_code || "")} · หน้า ${page.number} / 4</div></header>${pageInstruction}<div class="fields">${fields}</div>${finalPage}<footer>Riverpro Intertrade Co., Ltd. · FM-THR-24-002</footer></article>`;
     }).join("");
     printWindow.document.open();
     printWindow.document
@@ -1105,45 +1108,31 @@ export function PublicApplicationForm({
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const { details, printable } = collectApplicationEntries(formElement);
-    const nationalId = String(form.get("profile.national_id") || "").trim();
-    const hasFormerEmployeeCheckConsent =
-      form.get("former_employee_check_consent") === "on";
-    if (nationalId && !hasFormerEmployeeCheckConsent) {
-      setState({
-        type: "error",
-        message:
-          "หากกรอกเลขบัตรประชาชน ต้องยินยอมแยกต่างหากให้ตรวจประวัติการเป็นพนักงานเดิม หรือเว้นเลขบัตรไว้",
-      });
-      return;
-    }
     setIsSubmitting(true);
     setState({ type: "idle" });
 
     try {
-      const response = await fetch("/api/ats/submit-application", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jobCode: job.job_code,
-          token,
-          fullName: String(form.get("full_name") || "").trim(),
-          email: String(form.get("email") || "")
+      const { data, error } = await supabase.rpc(
+        "ats_submit_public_application",
+        {
+          p_job_code: job.job_code,
+          p_token: token,
+          p_full_name: String(form.get("full_name") || "").trim(),
+          p_email: String(form.get("email") || "")
             .trim()
             .toLowerCase(),
-          phone: String(form.get("phone") || "").trim(),
-          location: String(form.get("location") || "").trim(),
-          linkedinUrl: String(form.get("linkedin_url") || "").trim(),
-          resumeUrl: String(form.get("resume_url") || "").trim(),
-          details,
-          privacyConsent,
-          formerEmployeeCheckConsent: hasFormerEmployeeCheckConsent,
-          nationalId,
-          website: String(form.get("website") || ""),
-        }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "ส่งใบสมัครไม่สำเร็จ");
-      const applicationCode = result.applicationCode || "";
+          p_phone: String(form.get("phone") || "").trim(),
+          p_location: String(form.get("location") || "").trim(),
+          p_linkedin_url: String(form.get("linkedin_url") || "").trim(),
+          p_resume_url: String(form.get("resume_url") || "").trim(),
+          p_application_details: details,
+          p_privacy_consent: privacyConsent,
+          p_website: String(form.get("website") || ""),
+        },
+      );
+
+      if (error) throw error;
+      const applicationCode = data?.application_code || "";
       const applicantEmail = String(form.get("email") || "")
         .trim()
         .toLowerCase();
@@ -1169,8 +1158,6 @@ export function PublicApplicationForm({
       });
       formElement.reset();
       setPrivacyConsent(false);
-      setFormerEmployeeCheckConsent(false);
-      setSensitiveDataConsent(false);
     } catch (error: any) {
       const message = error.message || "ส่งใบสมัครไม่สำเร็จ กรุณาลองอีกครั้ง";
       if (message.includes("already exists") && job) {
@@ -1218,7 +1205,7 @@ export function PublicApplicationForm({
     <div className="flex min-h-screen flex-col bg-linear-to-br from-[#0B0F19] via-[#111b2d] to-[#07383a] text-slate-200">
       <header className="border-b border-[#1E293B] bg-[#111726] px-5 py-4 sm:px-8">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <ApiDistributionLogo />
+          <RiverproLogo />
           <ThemeToggle />
         </div>
       </header>
@@ -1250,7 +1237,7 @@ export function PublicApplicationForm({
                 Application received
               </p>
               <h1 className="mt-2 text-2xl font-semibold text-white">
-                ขอบคุณที่สมัครงานกับ API Distribution
+                ขอบคุณที่สมัครงานกับ Riverpro
               </h1>
               <p className="mt-3 text-sm leading-6 text-slate-400">
                 {state.alreadySubmitted
@@ -1472,24 +1459,6 @@ export function PublicApplicationForm({
                           <span>
                             ข้าพเจ้าได้อ่านและยินยอมให้บริษัทใช้ข้อมูลเพื่อพิจารณาการสมัครงานตามประกาศความเป็นส่วนตัวแล้ว{" "}
                             <span className="text-rose-300">*</span>
-                          </span>
-                        </label>
-                        <label className="flex items-start gap-3 rounded-md border border-[#D8423A]/30 bg-[#D8423A]/5 p-4 text-xs leading-5 text-slate-300">
-                          <input
-                            checked={formerEmployeeCheckConsent}
-                            className="mt-1 accent-[#83BD78]"
-                            name="former_employee_check_consent"
-                            onChange={(event) =>
-                              setFormerEmployeeCheckConsent(
-                                event.target.checked,
-                              )
-                            }
-                            type="checkbox"
-                          />
-                          <span>
-                            หากกรอกเลขบัตรประชาชน
-                            ข้าพเจ้ายินยอมให้ใช้เลขดังกล่าวเพื่อตรวจว่าข้าพเจ้าเคยเป็นพนักงานของบริษัทหรือไม่โดยสมัครใจ
-                            สามารถเว้นเลขบัตรและไม่ให้ความยินยอมนี้ได้โดยไม่กระทบการสมัคร
                           </span>
                         </label>
                       </>
@@ -1955,10 +1924,9 @@ export function PublicApplicationForm({
                         type="checkbox"
                       />
                       <span>
-                        I have read the privacy notice and consent to API
-                        Distribution processing my personal data for recruitment
-                        and this job application.{" "}
-                        <span className="text-rose-300">*</span>
+                        I have read the privacy notice and consent to Riverpro
+                        processing my personal data for recruitment and this job
+                        application. <span className="text-rose-300">*</span>
                       </span>
                     </label>
                     <p className="ml-7 mt-2 text-[11px] leading-5 text-slate-500">
@@ -1969,9 +1937,8 @@ export function PublicApplicationForm({
 
                   <div className="flex flex-col-reverse gap-3 border-t border-[#253044] pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs text-slate-500">
-                      การให้เลขบัตรและยินยอมตรวจประวัติพนักงานเดิมเป็นทางเลือก
-                      หากยินยอม
-                      ระบบจะเก็บเฉพาะค่าแฮชสำหรับจับคู่และไม่แสดงเลขบัตรในอีเมล
+                      ข้อมูลสุขภาพ เลขประจำตัวประชาชน
+                      และข้อมูลครอบครัวจะไม่ถูกร้องขอในขั้นตอนสมัครออนไลน์
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -2012,14 +1979,9 @@ export function PublicApplicationForm({
         <section id="application-print-sheet" aria-hidden="true">
           <h1>ใบสมัครงาน / Employment Application</h1>
           <h2>
-            {job?.title || "API Distribution"} · {job?.job_code}
+            {job?.title || "Riverpro"} · {job?.job_code}
           </h2>
-          <p>บริษัท เอพีไอ ดิสทริบิวชั่น จำกัด</p>
-          <p>
-            เลขที่ 14 ซอย 21 ถนนสวัสดิการ 2 แขวงหนองแขม เขตหนองแขม กรุงเทพมหานคร
-            10160
-          </p>
-          <p>เลขทะเบียนนิติบุคคล 0105569154727</p>
+          <p>บริษัท ริเวอร์โปร อินเตอร์เทรด จำกัด</p>
           <table>
             <tbody>
               {printableEntries.map((entry) => (
@@ -2040,9 +2002,9 @@ export function PublicApplicationForm({
 
       <footer className="border-t border-[#1E293B] bg-[#0B0F19] px-5 py-5 text-slate-500 sm:px-8">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <ApiDistributionLogo compact />
+          <RiverproLogo compact />
           <p className="text-xs">
-            © {new Date().getFullYear()} API Distribution
+            © {new Date().getFullYear()} Riverpro Intertrade Co., Ltd.
           </p>
         </div>
       </footer>

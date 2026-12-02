@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ATSWorkspace } from "@/components/ats-workspace";
 
 export const metadata: Metadata = {
-  title: "Talent Pipeline | API Distribution",
+  title: "Talent Pipeline | Riverpro Recruitment",
   description: "Manage job requisitions, candidates, interviews, and offers",
 };
 

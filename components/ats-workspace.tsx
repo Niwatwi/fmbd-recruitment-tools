@@ -37,8 +37,6 @@ type Job = {
   title: string;
   department: string | null;
   location: string | null;
-  employee_type: string | null;
-  area_code: string | null;
   employment_type: string | null;
   headcount: number;
   recruiter_email: string | null;
@@ -65,9 +63,6 @@ type Application = {
   stage: string;
   review_status: string;
   reviewed_at: string | null;
-  former_employee_match: boolean;
-  former_employee_statuses: string[];
-  former_employee_checked_at: string | null;
   source: string | null;
   owner_email: string | null;
   applied_at: string;
@@ -236,8 +231,6 @@ export function ATSWorkspace() {
     title: "",
     department: "",
     location: "",
-    employee_type: "",
-    area_code: "",
     employment_type: "Full-time",
     headcount: "1",
     hiring_manager_email: "",
@@ -323,7 +316,7 @@ export function ATSWorkspace() {
         supabase
           .from("ats_jobs")
           .select(
-            "id,job_code,title,department,location,employee_type,area_code,employment_type,headcount,recruiter_email,status,close_date",
+            "id,job_code,title,department,location,employment_type,headcount,recruiter_email,status,close_date",
           )
           .order("created_at", { ascending: false }),
         supabase
@@ -562,8 +555,6 @@ export function ATSWorkspace() {
           title: jobForm.title.trim(),
           department: jobForm.department.trim() || null,
           location: jobForm.location.trim() || null,
-          employee_type: jobForm.employee_type || null,
-          area_code: jobForm.area_code || null,
           employment_type: jobForm.employment_type,
           headcount: Number(jobForm.headcount) || 1,
           hiring_manager_email:
@@ -583,8 +574,6 @@ export function ATSWorkspace() {
         title: "",
         department: "",
         location: "",
-        employee_type: "",
-        area_code: "",
         employment_type: "Full-time",
         headcount: "1",
         hiring_manager_email: "",
@@ -752,8 +741,6 @@ export function ATSWorkspace() {
             title: value(row, "title"),
             department: value(row, "department") || null,
             location: value(row, "location") || null,
-            employee_type: value(row, "employee_type").toUpperCase() || null,
-            area_code: value(row, "area_code").toUpperCase() || null,
             employment_type: value(row, "employment_type") || null,
             headcount: Math.max(1, Number(value(row, "headcount")) || 1),
             hiring_manager_email:
@@ -1836,11 +1823,6 @@ export function ATSWorkspace() {
                           </p>
                         )}
                       </div>
-                      {application.former_employee_match && (
-                        <p className="mt-3 flex items-center gap-1.5 rounded-md border border-[#D8423A]/30 bg-[#D8423A]/10 px-2.5 py-2 text-xs font-medium text-red-200">
-                          <CircleAlert size={14} /> พบประวัติพนักงานเดิม
-                        </p>
-                      )}
                       {application.review_status === "pending" && (
                         <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#253044] pt-3">
                           <button
@@ -2157,45 +2139,6 @@ export function ATSWorkspace() {
                 </select>
               </label>
               <label className="block text-sm text-slate-300">
-                Workforce role
-                <select
-                  className={`${FIELD_CLASS} mt-1.5`}
-                  onChange={(event) =>
-                    setJobForm({
-                      ...jobForm,
-                      employee_type: event.target.value,
-                    })
-                  }
-                  value={jobForm.employee_type}
-                >
-                  <option value="">Select role</option>
-                  <option value="KOE">KOE</option>
-                  <option value="MER">MER</option>
-                  <option value="COM">COM</option>
-                  <option value="BA">BA</option>
-                </select>
-              </label>
-              <label className="block text-sm text-slate-300">
-                Area code
-                <select
-                  className={`${FIELD_CLASS} mt-1.5`}
-                  onChange={(event) =>
-                    setJobForm({ ...jobForm, area_code: event.target.value })
-                  }
-                  value={jobForm.area_code}
-                >
-                  <option value="">Not assigned</option>
-                  {Array.from(
-                    { length: 10 },
-                    (_, index) => `K${String(index + 1).padStart(2, "0")}`,
-                  ).map((area) => (
-                    <option key={area} value={area}>
-                      {area}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm text-slate-300">
                 Headcount
                 <input
                   className={`${FIELD_CLASS} mt-1.5`}
@@ -2444,39 +2387,6 @@ export function ATSWorkspace() {
                     )}
                   </p>
                 </div>
-                {activeApplication.former_employee_checked_at && (
-                  <div
-                    role="status"
-                    className={`mt-4 rounded-md border p-3 text-sm ${
-                      activeApplication.former_employee_match
-                        ? "border-[#D8423A]/35 bg-[#D8423A]/10 text-red-100"
-                        : "border-[#83BD78]/25 bg-[#83BD78]/8 text-emerald-100"
-                    }`}
-                  >
-                    <p className="flex items-center gap-2 font-semibold">
-                      {activeApplication.former_employee_match ? (
-                        <CircleAlert size={16} />
-                      ) : (
-                        <Check size={16} />
-                      )}
-                      {activeApplication.former_employee_match
-                        ? "พบประวัติพนักงานเดิมที่สิ้นสุดการทำงาน"
-                        : "ตรวจประวัติพนักงานเดิมแล้ว ไม่พบรายการที่เข้าเงื่อนไข"}
-                    </p>
-                    {activeApplication.former_employee_statuses?.length > 0 && (
-                      <p className="mt-1 text-xs">
-                        สถานะเดิม:{" "}
-                        {activeApplication.former_employee_statuses.join(", ")}
-                      </p>
-                    )}
-                    <p className="mt-1 text-[11px] opacity-70">
-                      ตรวจเมื่อ{" "}
-                      {new Date(
-                        activeApplication.former_employee_checked_at,
-                      ).toLocaleString("th-TH")}
-                    </p>
-                  </div>
-                )}
                 {activeApplication.candidate?.resume_url && (
                   <a
                     className="mt-3 inline-block text-sm text-emerald-300 underline underline-offset-4"
@@ -2886,7 +2796,7 @@ export function ATSWorkspace() {
         <section id="ats-application-print-sheet" aria-hidden="true">
           <h1>Employment Application</h1>
           <h2>
-            {activeApplication.job?.title || "API Distribution"} ·{" "}
+            {activeApplication.job?.title || "Riverpro"} ·{" "}
             {activeApplication.job?.job_code}
           </h2>
           <p>

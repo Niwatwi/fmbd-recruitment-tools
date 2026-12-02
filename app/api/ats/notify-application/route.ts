@@ -54,8 +54,6 @@ export async function POST(request: Request) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const nationalIdSecret = process.env.NATIONAL_ID_HMAC_SECRET || "";
   const resendApiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.RESEND_FROM_EMAIL;
   const hrEmail = process.env.HR_RECRUITMENT_EMAIL?.trim();
@@ -111,132 +109,6 @@ export async function POST(request: Request) {
     typeof application.candidate_details === "object"
       ? (application.candidate_details as Record<string, unknown>)
       : {};
-  const nationalIdKeys = new Set([
-    "national_id",
-    "nationalid",
-    "เลขประจำตัวประชาชน",
-  ]);
-  const safeDetails = Object.entries(details).filter(
-    ([key]) => !nationalIdKeys.has(key.toLowerCase().replace(/[\s._-]+/g, "")),
-  );
-
-  let formerEmployeeRecords: {
-    employee_id: string | null;
-    area_code: string | null;
-    date_stamp: string | null;
-    status_app: string | null;
-  }[] = [];
-  let identityCheckPending = false;
-  let identityCheckRequested = false;
-  if (serviceKey) {
-    const adminClient = createClient(supabaseUrl, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data: identity, error: identityError } = await adminClient
-      .from("ats_application_identity_checks")
-      .select("identity_hmac")
-      .eq("application_id", application.application_id)
-      .maybeSingle();
-
-    if (identityError) {
-      identityCheckPending = true;
-      console.error("Applicant identity check lookup failed", {
-        code: identityError.code,
-      });
-    } else if (identity) {
-      identityCheckRequested = true;
-      if (nationalIdSecret.length < 32) {
-        identityCheckPending = true;
-      } else {
-        const { data: indexedRows, error: indexError } = await adminClient
-          .from("employee_identity_index")
-          .select("data_app_id")
-          .eq("identity_hmac", identity.identity_hmac);
-        if (indexError) {
-          identityCheckPending = true;
-          console.error("Former employee index lookup failed", {
-            code: indexError.code,
-          });
-        } else if (indexedRows?.length) {
-          const formerStatuses = [
-            "แจ้งลาออก",
-            "ลาออก",
-            "เลิกจ้าง",
-            "ให้ออก",
-            "ถูกเลิกจ้าง",
-            "resigned",
-            "terminated",
-          ];
-          const { data: matches, error: matchError } = await adminClient
-            .from("data_app")
-            .select("employee_id,area_code,date_stamp,status_app")
-            .in(
-              "id",
-              indexedRows.map((row) => row.data_app_id),
-            )
-            .in("status_app", formerStatuses);
-          if (matchError) {
-            identityCheckPending = true;
-            console.error("Former employee record lookup failed", {
-              code: matchError.code,
-            });
-          } else {
-            formerEmployeeRecords = matches || [];
-          }
-        }
-      }
-    }
-
-    let checkUpdateError: { code?: string } | null = null;
-    if (identityCheckRequested && !identityCheckPending) {
-      const { error } = await adminClient
-        .from("ats_applications")
-        .update({
-          former_employee_match: formerEmployeeRecords.length > 0,
-          former_employee_statuses: Array.from(
-            new Set(
-              formerEmployeeRecords
-                .map((row) => row.status_app)
-                .filter((status): status is string => Boolean(status)),
-            ),
-          ),
-          former_employee_checked_at: new Date().toISOString(),
-        })
-        .eq("id", application.application_id);
-      checkUpdateError = error;
-      if (checkUpdateError) {
-        identityCheckPending = true;
-        console.error("Applicant match summary update failed", {
-          code: checkUpdateError.code,
-        });
-      }
-    }
-
-    if (!checkUpdateError && formerEmployeeRecords.length > 0) {
-      const summary = formerEmployeeRecords
-        .map(
-          (row) =>
-            `${row.employee_id || "ไม่พบรหัสพนักงาน"} · ${row.status_app || ""} · ${row.area_code || "ไม่ระบุเขต"} · ${row.date_stamp || "ไม่ระบุวันที่"}`,
-        )
-        .join("; ");
-      const { data: existingAlert } = await adminClient
-        .from("ats_notifications")
-        .select("id")
-        .eq("application_id", application.application_id)
-        .eq("event_type", "former_employee_identity_match")
-        .limit(1)
-        .maybeSingle();
-      if (!existingAlert) {
-        await adminClient.from("ats_notifications").insert({
-          application_id: application.application_id,
-          event_type: "former_employee_identity_match",
-          title: "พบประวัติพนักงานเดิม",
-          message: `ผู้สมัคร ${application.candidate_name} มีประวัติพนักงานที่สิ้นสุดแล้ว: ${summary}`,
-        });
-      }
-    }
-  }
-
   const rows: [string, string][] = [
     ["Application code", application.application_code],
     ["Candidate", application.candidate_name],
@@ -248,33 +120,12 @@ export async function POST(request: Request) {
     ["Employment type", application.employment_type || "-"],
     ["LinkedIn", application.linkedin_url || "-"],
     ["Resume / portfolio", application.resume_url || "-"],
-    ...safeDetails
+    ...Object.entries(details)
       .filter(([, value]) => value !== null && value !== "")
       .map(
         ([key, value]) =>
           [key.replace(/[._]+/g, " "), detailValue(value)] as [string, string],
       ),
-    ...(formerEmployeeRecords.length > 0
-      ? [
-          [
-            "Former employee history",
-            formerEmployeeRecords
-              .map(
-                (record) =>
-                  `${record.employee_id || "No employee ID"} · ${record.status_app || ""} · ${record.area_code || "No area"} · ${record.date_stamp || "No date"}`,
-              )
-              .join("; "),
-          ] as [string, string],
-        ]
-      : []),
-    ...(identityCheckPending
-      ? [
-          ["Former employee history", "Check pending; review manually"] as [
-            string,
-            string,
-          ],
-        ]
-      : []),
   ];
   const text = [
     `ใบสมัครใหม่: ${application.candidate_name}`,
@@ -297,7 +148,7 @@ export async function POST(request: Request) {
     headers: {
       Authorization: `Bearer ${resendApiKey}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": `api-new-application-${application.application_id}`,
+      "Idempotency-Key": `riverpro-new-application-${application.application_id}`,
     },
     body: JSON.stringify({
       from: fromEmail,

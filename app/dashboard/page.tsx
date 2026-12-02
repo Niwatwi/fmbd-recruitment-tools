@@ -47,18 +47,7 @@ const STATUS_COLORS = {
   ระงับการใช้งาน: "#64748b",
   สรรหา: "#f59e0b",
   แจ้งลาออก: "#f43f5e",
-  ลาออก: "#f43f5e",
-  เลิกจ้าง: "#D8423A",
 };
-const STATUS_OPTIONS = [
-  "ปกติ",
-  "รอลงงาน",
-  "สรรหา",
-  "แจ้งลาออก",
-  "ลาออก",
-  "เลิกจ้าง",
-  "ระงับการใช้งาน",
-];
 
 const TYPE_COLORS = {
   BA: "#10b981",
@@ -158,10 +147,6 @@ export default function CompleteManpowerWarRoom() {
   const [rawData, setRawData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSavingTarget, setIsSavingTarget] = useState(false);
-  const [canManageEmployees, setCanManageEmployees] = useState(false);
-  const [canManageTargets, setCanManageTargets] = useState(false);
-  const [profileRole, setProfileRole] = useState<string | null>(null);
-  const [profileAreaCode, setProfileAreaCode] = useState("");
   const [mounted, setMounted] = useState(false);
   const { isDarkMode } = useTheme();
   const [isTargetBoardOpen, setIsTargetBoardOpen] = useState(false);
@@ -271,33 +256,6 @@ export default function CompleteManpowerWarRoom() {
   const fetchWarRoomDatabase = async () => {
     setLoading(true);
     try {
-      let activeRole: string | null = null;
-      let activeAreaCode = "";
-      const { data: authData } = await supabase.auth.getUser();
-      if (authData.user) {
-        const { data: profile } = await supabase
-          .from("user_profiles")
-          .select("role,is_active,area_code")
-          .eq("id", authData.user.id)
-          .maybeSingle();
-        activeRole = profile?.is_active === true ? profile.role : null;
-        activeAreaCode = profile?.area_code?.trim().toUpperCase() || "";
-        setProfileRole(activeRole);
-        setProfileAreaCode(activeAreaCode);
-        setCanManageEmployees(
-          activeRole !== null && ["admin", "hr"].includes(activeRole),
-        );
-        setCanManageTargets(
-          activeRole !== null &&
-            ["admin", "hr", "supervisor"].includes(activeRole),
-        );
-      } else {
-        setProfileRole(null);
-        setProfileAreaCode("");
-        setCanManageEmployees(false);
-        setCanManageTargets(false);
-      }
-
       const { data, error } = await supabase.from("data_app").select("*");
       if (error) throw error;
       if (data) setRawData(data);
@@ -405,66 +363,13 @@ export default function CompleteManpowerWarRoom() {
             baseMap[areaKey].plan[roleKey] = planValue;
           }
         });
-        setAreaTargets(
-          Object.values(baseMap).filter(
-            (areaItem: any) =>
-              activeRole !== "supervisor" || areaItem.name === activeAreaCode,
-          ),
-        );
-      } else if (activeRole === "supervisor") {
-        setAreaTargets((current) =>
-          current.filter((areaItem) => areaItem.name === activeAreaCode),
-        );
+        setAreaTargets(Object.values(baseMap));
       }
     } catch (err: any) {
       console.error("ฐานข้อมูลขัดข้อง:", err);
     } finally {
       setLoading(false);
     }
-  };
-
-  const updateEmployeeRecord = async (
-    item: any,
-    change: { status_app?: string; area_code?: string | null },
-  ) => {
-    const updates: Record<string, unknown> = {
-      ...change,
-      updated_at: new Date().toISOString(),
-    };
-    if (change.status_app) {
-      const stamp = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Bangkok",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
-      const [year, month, day] = stamp.split("-").map(Number);
-      Object.assign(updates, {
-        date_stamp: stamp,
-        day_num: day,
-        month_num: month,
-        year_num: year,
-      });
-    }
-
-    const { data, error } = await supabase
-      .from("data_app")
-      .update(updates)
-      .eq("id", item.id)
-      .select("*")
-      .single();
-    if (error) {
-      await Swal.fire({
-        icon: "error",
-        title: "บันทึกไม่สำเร็จ",
-        text: error.message,
-        confirmButtonColor: "#83BD78",
-      });
-      return;
-    }
-    setRawData((current) =>
-      current.map((row) => (row.id === item.id ? data : row)),
-    );
   };
 
   // 💾 ฟังก์ชันยิงบันทึกค่าโควตาลงฐานข้อมูล Supabase
@@ -687,8 +592,8 @@ export default function CompleteManpowerWarRoom() {
   const recruitingCount = filteredData.filter(
     (d) => d.status_app === "สรรหา",
   ).length;
-  const resignedCount = filteredData.filter((d) =>
-    ["แจ้งลาออก", "ลาออก", "เลิกจ้าง"].includes(d.status_app),
+  const resignedCount = filteredData.filter(
+    (d) => d.status_app === "แจ้งลาออก",
   ).length;
   const suspendedCount = filteredData.filter(
     (d) => d.status_app === "ระงับการใช้งาน",
@@ -992,12 +897,7 @@ export default function CompleteManpowerWarRoom() {
           personRows.forEach((row) => {
             const date = parseDashboardStampDate(row.date_stamp);
             if (!date) return;
-            if (
-              ["แจ้งลาออก", "ลาออก", "เลิกจ้าง", "ให้ออก"].includes(
-                row.status_app,
-              ) ||
-              row.status_app === "สรรหา"
-            ) {
+            if (row.status_app === "แจ้งลาออก" || row.status_app === "สรรหา") {
               if (!cycleStart) cycleStart = date;
             } else if (row.status_app === "ปกติ" && cycleStart) {
               const days = Math.floor(
@@ -1252,41 +1152,37 @@ export default function CompleteManpowerWarRoom() {
             🎯 Target Configuration Board (กรอบอัตรากำลังพลสะสม)
           </h3>
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            {isTargetBoardOpen && canManageTargets && (
+            {isTargetBoardOpen && (
               <>
-                {profileRole !== "supervisor" && (
-                  <>
-                    <select
-                      value={selectedAreaInput}
-                      onChange={(e) => setSelectedAreaInput(e.target.value)}
-                      className={`border px-2 py-1.5 rounded-xl outline-none font-bold ${isDarkMode ? "bg-[#111A36] border-[#222F54] text-slate-200" : "bg-slate-50 border-slate-200 text-slate-800"}`}
-                    >
-                      <option value="">เลือก Area เพื่อเพิ่ม Target</option>
-                      {[
-                        "K01",
-                        "K02",
-                        "K03",
-                        "K04",
-                        "K05",
-                        "K06",
-                        "K07",
-                        "K08",
-                        "K09",
-                        "K10",
-                      ].map((v) => (
-                        <option key={v} value={v}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      onClick={handleAddNewAreaBlock}
-                      className={`flex items-center gap-1 border px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${isDarkMode ? "bg-[#1C2541] border-slate-700 text-white" : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"}`}
-                    >
-                      <Plus size={13} /> เพิ่ม Area
-                    </button>
-                  </>
-                )}
+                <select
+                  value={selectedAreaInput}
+                  onChange={(e) => setSelectedAreaInput(e.target.value)}
+                  className={`border px-2 py-1.5 rounded-xl outline-none font-bold ${isDarkMode ? "bg-[#111A36] border-[#222F54] text-slate-200" : "bg-slate-50 border-slate-200 text-slate-800"}`}
+                >
+                  <option value="">เลือก Area เพื่อเพิ่ม Target</option>
+                  {[
+                    "K01",
+                    "K02",
+                    "K03",
+                    "K04",
+                    "K05",
+                    "K06",
+                    "K07",
+                    "K08",
+                    "K09",
+                    "K10",
+                  ].map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={handleAddNewAreaBlock}
+                  className={`flex items-center gap-1 border px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${isDarkMode ? "bg-[#1C2541] border-slate-700 text-white" : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"}`}
+                >
+                  <Plus size={13} /> เพิ่ม Area
+                </button>
                 <button
                   onClick={handleSaveTargetsToSupabase}
                   disabled={isSavingTarget}
@@ -1442,7 +1338,6 @@ export default function CompleteManpowerWarRoom() {
                               </span>
                               <input
                                 type="number"
-                                disabled={!canManageTargets}
                                 value={(area.plan as any)[r]}
                                 onChange={(e) => {
                                   const copy = [...areaTargets];
@@ -1485,7 +1380,6 @@ export default function CompleteManpowerWarRoom() {
                               </span>
                               <input
                                 type="number"
-                                disabled={!canManageTargets}
                                 value={(area.approve as any)[r]}
                                 onChange={(e) => {
                                   const copy = [...areaTargets];
@@ -1518,23 +1412,20 @@ export default function CompleteManpowerWarRoom() {
                       >
                         <button
                           onClick={() => handleCopyStructureValues(idx)}
-                          disabled={!canManageTargets}
                           className={`flex items-center gap-1 border px-3 py-1 rounded-lg transition-all ${isDarkMode ? "bg-[#1C2541] border-slate-700 text-slate-300" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`}
                         >
                           <Copy size={11} /> โหลดค่าดีฟอลต์แนะนำ
                         </button>
-                        {profileRole !== "supervisor" && (
-                          <button
-                            onClick={() =>
-                              setAreaTargets(
-                                areaTargets.filter((t) => t.id !== area.id),
-                              )
-                            }
-                            className="flex items-center gap-1 bg-red-600/10 text-red-500 border border-red-500/20 px-3 py-1 rounded-lg"
-                          >
-                            <Trash2 size={11} /> ถอนพื้นที่ออก
-                          </button>
-                        )}
+                        <button
+                          onClick={() =>
+                            setAreaTargets(
+                              areaTargets.filter((t) => t.id !== area.id),
+                            )
+                          }
+                          className="flex items-center gap-1 bg-red-600/10 text-red-500 border border-red-500/20 px-3 py-1 rounded-lg"
+                        >
+                          <Trash2 size={11} /> ถอนพื้นที่ออก
+                        </button>
                       </div>
                     </div>
                   )}
@@ -2014,31 +1905,7 @@ export default function CompleteManpowerWarRoom() {
                       {item.area || "-"}
                     </td>
                     <td className="px-5 py-3 font-mono text-slate-400">
-                      {canManageEmployees ? (
-                        <select
-                          aria-label={`กำหนดเขตให้ ${item.fullname || item.employee_id}`}
-                          value={item.area_code || ""}
-                          onChange={(event) =>
-                            void updateEmployeeRecord(item, {
-                              area_code: event.target.value || null,
-                            })
-                          }
-                          className="rounded border border-[#414141] bg-[#171717] px-2 py-1 text-xs text-white"
-                        >
-                          <option value="">ไม่ระบุเขต</option>
-                          {Array.from(
-                            { length: 10 },
-                            (_, index) =>
-                              `K${String(index + 1).padStart(2, "0")}`,
-                          ).map((area) => (
-                            <option key={area} value={area}>
-                              {area}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        item.area_code || "-"
-                      )}
+                      {item.area_code || "-"}
                     </td>
                     <td className="px-5 py-3">
                       <span
@@ -2051,52 +1918,16 @@ export default function CompleteManpowerWarRoom() {
                       {item.version || "-"}
                     </td>
                     <td className="px-5 py-3">
-                      {canManageEmployees ? (
-                        <select
-                          aria-label={`เปลี่ยนสถานะ ${item.fullname || item.employee_id}`}
-                          value={item.status_app || "รอลงงาน"}
-                          onChange={(event) =>
-                            void updateEmployeeRecord(item, {
-                              status_app: event.target.value,
-                            })
-                          }
-                          className="rounded-full border px-2 py-1 text-[10px] font-bold"
-                          style={{
-                            backgroundColor: `${STATUS_COLORS[item.status_app as keyof typeof STATUS_COLORS] || "#64748b"}15`,
-                            color:
-                              STATUS_COLORS[
-                                item.status_app as keyof typeof STATUS_COLORS
-                              ] || "#94a3b8",
-                            borderColor: `${STATUS_COLORS[item.status_app as keyof typeof STATUS_COLORS] || "#64748b"}35`,
-                          }}
-                        >
-                          {!STATUS_OPTIONS.includes(item.status_app) &&
-                            item.status_app && (
-                              <option value={item.status_app}>
-                                {item.status_app}
-                              </option>
-                            )}
-                          {STATUS_OPTIONS.map((status) => (
-                            <option key={status} value={status}>
-                              {status}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span
-                          className="rounded-full border px-2 py-0.5 text-[10px] font-black"
-                          style={{
-                            backgroundColor: `${STATUS_COLORS[item.status_app as keyof typeof STATUS_COLORS] || "#64748b"}15`,
-                            color:
-                              STATUS_COLORS[
-                                item.status_app as keyof typeof STATUS_COLORS
-                              ] || "#94a3b8",
-                            borderColor: `${STATUS_COLORS[item.status_app as keyof typeof STATUS_COLORS] || "#64748b"}35`,
-                          }}
-                        >
-                          {item.status_app || "-"}
-                        </span>
-                      )}
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[10px] font-black border"
+                        style={{
+                          backgroundColor: `${(STATUS_COLORS as any)[item.status_app]}15`,
+                          color: (STATUS_COLORS as any)[item.status_app],
+                          borderColor: `${(STATUS_COLORS as any)[item.status_app]}25`,
+                        }}
+                      >
+                        {item.status_app}
+                      </span>
                     </td>
                   </tr>
                 ))

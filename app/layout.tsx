@@ -4,8 +4,9 @@ import { AppShell } from "@/components/app-shell";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
-  title: "API Distribution | Recruitment & Workforce",
-  description: "ระบบสรรหาและบริหารกำลังคน บริษัท เอพีไอ ดิสทริบิวชั่น จำกัด",
+  title: "Riverpro Recruitment & Workforce",
+  description:
+    "Talent acquisition, workforce planning, and performance analytics",
 };
 
 export default function RootLayout({
@@ -15,7 +16,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="th" data-theme="dark">
-      <body className="min-h-screen bg-[#101010] print:bg-white">
+      <body className="min-h-screen bg-[#0B0F19] print:bg-white">
         <ThemeProvider>
           <AppShell>{children}</AppShell>
         </ThemeProvider>

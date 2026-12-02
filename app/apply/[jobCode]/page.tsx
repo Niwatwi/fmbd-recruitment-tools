@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PublicApplicationForm } from "@/components/public-application-form";
 
 export const metadata: Metadata = {
-  title: "สมัครงาน | API Distribution",
+  title: "Apply | Riverpro Intertrade Co., Ltd.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
